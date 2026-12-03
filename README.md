@@ -50,6 +50,8 @@ A test photo of a Christmas tree in a hotel lobby came back as Lyabi-Hauz with 9
 
 The unseen test set is 20 photos found with different queries and checked by hash to be absent from the training data. The miss is a close-up of the Bibi-Khanym dome. Caveat: all photos come from the web, so real phone photos may score lower.
 
+A second check on 8 openly licensed (CC0) photos from Wikimedia Commons, including Registan at night: **8 / 8 correct**, 94.6–99.8 % confidence. These photos are the samples on the demo page (`app/static/img/`).
+
 ### 4. Knowledge base
 `knowledge/*.md`: one file per landmark, ~1,840 words in total, split into sections (Overview, History, Architecture, UNESCO status, Visiting tips), sources in the front matter. Prices and opening hours are left out on purpose because they change; the guide sends visitors to the ticket office instead.
 
@@ -71,12 +73,16 @@ Checks:
 | "How much is a ticket?" | Prices change, ask at the ticket office |
 | "Who is the president of France?" | I do not have that information |
 
+## Demo page
+
+`app/static/index.html`: a single page in the colours of Samarkand tilework (lapis, turquoise, gold) with a girih pattern, available in 4 languages. Pick a sample photo or upload your own, see the prediction with confidence, then ask the guide; answers show [n] citations and an expandable source list. Sample photos: Wikimedia Commons, CC0 (author Bgag and Lasterna).
+
 ## Project layout
 
 ```
 app/main.py        FastAPI: model loading, /predict, /ask, demo page
 app/rag.py         chunking, embeddings, Qdrant, Gemini
-app/static/        demo page (4 languages)
+app/static/        demo page (4 languages) and CC0 sample photos
 knowledge/         landmark texts used by RAG
 models11/          trained classifier (model.pt, classes.json, metrics.json)
 scripts/           scraping, review sheets, training

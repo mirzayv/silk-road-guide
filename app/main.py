@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 from torchvision import models, transforms
 
@@ -59,26 +60,12 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "P
 
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 @app.get("/", include_in_schema=False)
 def index():
     return FileResponse(os.path.join(STATIC, "index.html"))
-
-
-SAMPLES = os.path.join(ROOT, "data", "fresh")
-
-
-@app.get("/samples", include_in_schema=False)
-def samples():
-    return sorted(f for f in os.listdir(SAMPLES) if f.endswith(".jpg")) if os.path.isdir(SAMPLES) else []
-
-
-@app.get("/samples/{name}", include_in_schema=False)
-def sample(name: str):
-    if name not in samples():
-        raise HTTPException(404, "Not found")
-    return FileResponse(os.path.join(SAMPLES, name))
 
 
 @app.get("/health")

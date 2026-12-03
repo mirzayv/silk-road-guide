@@ -77,7 +77,7 @@ def generate(question, passages, lang):
         "You are a tour guide for historic sites in Uzbekistan. Answer the visitor's question using ONLY the "
         "numbered passages below. Cite the passages you used like [1]. If the passages do not contain the answer, "
         "say you don't have that information and suggest asking at the ticket office or a local guide. "
-        f"Answer in {LANG_NAMES.get(lang, 'English')}, in 2-4 sentences.\n\n"
+        f"Answer in {LANG_NAMES.get(lang, 'English')}, in 2-4 sentences, without a greeting.\n\n"
         f"Passages:\n{context}\n\nQuestion: {question}"
     )
     last_error = None
