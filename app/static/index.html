@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silk Road Guide</title>
+<style>
+  :root { --bg:#faf7f2; --card:#fff; --ink:#1d2430; --muted:#6b7280; --line:#e7e1d7; --accent:#1f6f8b; --ok:#2f7d4f; --warn:#b26a00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12161c; --card:#1b2129; --ink:#e8ecf1; --muted:#9aa4b2; --line:#2a323d; --accent:#5ab0cf; --ok:#5cc28a; --warn:#f0a43a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .langs { display:flex; gap:6px; margin-bottom:16px; }
+  .langs button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:6px 12px; cursor:pointer; }
+  .langs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .drop { display:block; border:2px dashed var(--line); border-radius:14px; background:var(--card); padding:28px; text-align:center; cursor:pointer; }
+  .drop.over { border-color:var(--accent); }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:18px; }
+  @media (max-width:640px) { .grid { grid-template-columns:1fr; } }
+  img#preview { width:100%; border-radius:12px; display:none; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .name { font-size:22px; font-weight:700; margin:0; }
+  .city { color:var(--muted); margin:0 0 12px; }
+  .row { margin:8px 0; }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--accent); }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; margin-bottom:8px; }
+  .badge.ok { background:color-mix(in srgb, var(--ok) 15%, transparent); color:var(--ok); }
+  .badge.warn { background:color-mix(in srgb, var(--warn) 15%, transparent); color:var(--warn); }
+  .samples { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .samples img { width:84px; height:64px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid transparent; flex:none; }
+  .samples img:hover { border-color:var(--accent); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:24px; }
+  .chips span { font-size:12px; border:1px solid var(--line); border-radius:999px; padding:3px 10px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Silk Road Guide</h1>
+  <p class="sub">Upload a photo of a landmark in Samarkand, Bukhara or Khiva. MobileNetV2 model, 10 landmarks.</p>
+  <div class="langs" id="langs"></div>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/*" hidden>
+    <strong>Choose or drop a photo</strong><br><span class="sub">JPG / PNG, up to 10 MB</span>
+  </label>
+  <p class="sub" style="margin:14px 0 6px" id="samplesTitle">Or try a test photo the model has never seen:</p>
+  <div class="samples" id="samples"></div>
+  <div class="grid">
+    <img id="preview" alt="Uploaded photo">
+    <div id="result"></div>
+  </div>
+  <div class="card" id="chat" style="display:none;margin-top:16px">
+    <form id="askForm" style="display:flex;gap:8px">
+      <input id="q" style="flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+      <button style="padding:10px 16px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer">→</button>
+    </form>
+    <div id="answer" style="margin-top:12px"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+</main>
+<script>
+const L = { uz:"O'zbek", ru:"Русский", en:"English", ko:"한국어" };
+const T = {
+  uz:{ok:"Ishonchli natija", low:"Ishonch past — obidani yaqinroqdan, to'liq rasmga oling", alt:"Boshqa variantlar", wait:"Tahlil qilinyapti…", notTitle:"Obida topilmadi", notText:"Bu rasmda men taniydigan 10 ta obidadan hech biri yo'q.", ask:"Bu obida haqida savol bering…", src:"Manbalar"},
+  ru:{ok:"Уверенный результат", low:"Низкая уверенность — снимите памятник ближе и целиком", alt:"Другие варианты", wait:"Анализ…", notTitle:"Памятник не найден", notText:"На фото нет ни одного из 10 памятников, которые я знаю.", ask:"Спросите об этом памятнике…", src:"Источники"},
+  en:{ok:"Confident match", low:"Low confidence — take a closer photo of the whole building", alt:"Other candidates", wait:"Analysing…", notTitle:"No landmark found", notText:"This photo doesn't show any of the 10 landmarks I know.", ask:"Ask about this landmark…", src:"Sources"},
+  ko:{ok:"확실한 결과", low:"신뢰도 낮음 — 건물 전체가 보이게 가까이서 찍어 주세요", alt:"다른 후보", wait:"분석 중…", notTitle:"명소를 찾지 못했습니다", notText:"이 사진에는 제가 아는 10개 명소가 없습니다.", ask:"이 명소에 대해 질문하세요…", src:"출처"},
+};
+let lang = "uz", last = null;
+const $ = id => document.getElementById(id);
+function langs() {
+  $("langs").innerHTML = Object.entries(L).map(([k,v]) => `<button class="${k===lang?'on':''}" data-l="${k}">${v}</button>`).join("");
+  $("langs").querySelectorAll("button").forEach(b => b.onclick = () => { lang = b.dataset.l; langs(); render(); chips(); });
+}
+async function chips() {
+  const list = await (await fetch("/landmarks")).json();
+  $("chips").innerHTML = list.map(x => `<span>${x[lang]} · ${x.city}</span>`).join("");
+}
+function render() {
+  if (!last) return;
+  if (last.error) { $("result").innerHTML = `<div class="card">${last.error}</div>`; return; }
+  const [a, ...rest] = last.top, t = T[lang];
+  if (!last.is_landmark) {
+    $("result").innerHTML = `<div class="card"><span class="badge warn">${t.notTitle}</span><p class="name">${a[lang]}</p><p class="city">${t.notText}</p></div>`;
+    $("chat").style.display = "none";
+    return;
+  }
+  $("chat").style.display = "block";
+  $("q").placeholder = t.ask;
+  $("result").innerHTML = `<div class="card">
+    <span class="badge ${last.confident?'ok':'warn'}">${last.confident?t.ok:t.low}</span>
+    <p class="name">${a[lang]}</p><p class="city">${a.city} · ${(a.confidence*100).toFixed(1)}%</p>
+    <div class="bar"><i style="width:${a.confidence*100}%"></i></div>
+    <p class="sub" style="margin:14px 0 4px">${t.alt}</p>
+    ${rest.map(r => `<div class="row">${r[lang]} — ${(r.confidence*100).toFixed(1)}%<div class="bar"><i style="width:${r.confidence*100}%"></i></div></div>`).join("")}
+  </div>`;
+}
+async function send(f) {
+  $("preview").src = URL.createObjectURL(f); $("preview").style.display = "block";
+  $("result").innerHTML = `<div class="card">${T[lang].wait}</div>`;
+  const fd = new FormData(); fd.append("file", f);
+  const r = await fetch("/predict", { method:"POST", body:fd });
+  last = r.ok ? await r.json() : { error: (await r.json()).detail };
+  render();
+}
+$("file").onchange = e => e.target.files[0] && send(e.target.files[0]);
+const d = $("drop");
+d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
+d.ondragleave = () => d.classList.remove("over");
+d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); e.dataTransfer.files[0] && send(e.dataTransfer.files[0]); };
+async function samples() {
+  const list = await (await fetch("/samples")).json();
+  $("samples").innerHTML = list.map(s => `<img src="/samples/${s}" alt="sample" data-s="${s}">`).join("");
+  $("samples").querySelectorAll("img").forEach(im => im.onclick = async () => {
+    const b = await (await fetch(im.src)).blob();
+    send(new File([b], im.dataset.s, { type: b.type }));
+  });
+}
+$("askForm").onsubmit = async e => {
+  e.preventDefault();
+  const q = $("q").value.trim(); if (!q || !last || !last.is_landmark) return;
+  $("answer").innerHTML = `<p class="sub">${T[lang].wait}</p>`;
+  const r = await fetch("/ask", { method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ question:q, landmark:last.top[0].id, lang }) });
+  const d = await r.json();
+  if (!r.ok) { $("answer").innerHTML = `<p>${d.detail}</p>`; return; }
+  const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  $("answer").innerHTML = (d.answer ? `<p>${esc(d.answer)}</p>` : `<p class="sub">${d.mode}</p>`) +
+    `<p class="sub" style="margin:10px 0 4px">${T[lang].src}</p>` +
+    d.sources.map(s => `<details><summary>[${s.n}] ${s.landmark} — ${s.section} <span class="sub">(${s.score})</span></summary><p class="sub">${esc(s.text)}</p><a href="${s.url}" target="_blank" rel="noopener">${s.url}</a></details>`).join("");
+};
+langs(); chips(); samples();
+</script>
+</body>
+</html>
