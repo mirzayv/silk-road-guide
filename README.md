@@ -79,11 +79,13 @@ Checks:
 
 ## Live camera
 
+![Live camera: a photo of Registan on a phone screen, recognised through the laptop webcam](docs/live_camera.jpg)
+
 The same idea as a webcam face-detection demo, applied to landmarks: the page opens the camera, sends a downscaled frame to `/predict` about every 0.7 s (the next frame waits until the previous answer arrives) and shows the result over the video. The frame turns green on a confident match and says it is still looking when the model answers `other`. "This one" freezes the frame and opens the guide chat for that landmark.
 
 The model is a classifier, not a detector: it says *which* landmark is in the frame, not *where*, so there is no bounding box. One frame takes about 30 ms on an M1 Pro (MPS). Browsers allow the camera only on `https://` or `localhost`, so testing from a phone needs HTTPS (for example after deployment).
 
-Tested in the browser with a simulated camera stream: Registan photo → "Registan 99.7 %", empty scene → "looking for a landmark", the capture button stays disabled until a landmark is seen.
+Real webcam test (screenshot above): a photo of Registan shown on a phone screen → **Registan 83.3 %**, 42 ms per frame. With a simulated camera stream: the Registan photo → 99.7 %, an empty scene → "looking for a landmark", and the capture button stays disabled until a landmark is seen.
 
 ## Project layout
 
