@@ -99,6 +99,33 @@
   .shot.busy .scan { display:block; }
   .chg { position:absolute; right:14px; top:14px; z-index:2; border:0; border-radius:999px; padding:8px 14px; font-weight:600; font-size:13px; background:rgba(255,255,255,.92); cursor:pointer; display:none; }
 
+  .camBtn { margin-top:16px; border:0; border-radius:999px; padding:11px 20px; background:var(--ink); color:#fff; font-weight:700; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; }
+  .shot { isolation:isolate; }
+  .live { position:absolute; inset:0; display:none; background:#0b1220; z-index:3; border-radius:inherit; overflow:hidden; transform:translateZ(0); }
+  .live video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; border-radius:inherit; }
+  .reticle { position:absolute; inset:14% 12%; --c:rgba(255,255,255,.95); transition:--c .3s;
+    background:
+      linear-gradient(var(--c),var(--c)) left top/34px 4px, linear-gradient(var(--c),var(--c)) left top/4px 34px,
+      linear-gradient(var(--c),var(--c)) right top/34px 4px, linear-gradient(var(--c),var(--c)) right top/4px 34px,
+      linear-gradient(var(--c),var(--c)) left bottom/34px 4px, linear-gradient(var(--c),var(--c)) left bottom/4px 34px,
+      linear-gradient(var(--c),var(--c)) right bottom/34px 4px, linear-gradient(var(--c),var(--c)) right bottom/4px 34px;
+    background-repeat:no-repeat; animation:breathe 1.6s ease-in-out infinite; }
+  .live.ok .reticle { --c:#22d39a; animation:none; inset:12% 10%; }
+  .live.low .reticle { --c:#f5b54a; }
+  .rec { position:absolute; left:14px; top:14px; display:flex; align-items:center; gap:7px; background:rgba(11,18,32,.6); color:#fff; font:600 12px var(--mono); letter-spacing:1.5px; padding:6px 11px; border-radius:999px; }
+  .rec::before { content:""; width:8px; height:8px; border-radius:50%; background:#ff4d4f; animation:blink 1.2s infinite; }
+  .rec small { color:#9aa4b6; font:500 11px var(--mono); letter-spacing:0; }
+  .lbl { position:absolute; left:14px; right:14px; bottom:74px; background:rgba(11,18,32,.74); backdrop-filter:blur(8px); color:#fff; border-radius:16px; padding:12px 14px; }
+  .lbl b { display:block; font-size:20px; font-weight:800; letter-spacing:-.4px; }
+  .lbl .lrow { display:flex; align-items:center; gap:10px; margin-top:6px; }
+  .lbl .lbar { flex:1; height:6px; background:rgba(255,255,255,.18); border-radius:9px; overflow:hidden; }
+  .lbl .lbar i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--turq), var(--gold)); transition:width .5s; }
+  .lbl span { font:600 13px var(--mono); }
+  .lctrl { position:absolute; left:0; right:0; bottom:16px; display:flex; justify-content:center; gap:10px; }
+  .lctrl button { border:0; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer; }
+  #snap { padding:12px 22px; background:var(--turq); color:#fff; }
+  #snap:disabled { background:rgba(255,255,255,.25); color:rgba(255,255,255,.7); cursor:default; }
+  #stopCam { width:44px; height:44px; background:rgba(255,255,255,.9); color:var(--ink); font-size:18px; }
   .result { padding:28px; }
   .empty { height:100%; min-height:320px; display:flex; flex-direction:column; justify-content:center; }
   .steps { display:grid; gap:14px; margin-top:16px; }
@@ -165,6 +192,7 @@
   @keyframes up { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
   @keyframes scan { 0% { top:-110px; } 100% { top:100%; } }
   @keyframes blink { 0%,80%,100% { opacity:.25; } 40% { opacity:1; } }
+  @keyframes breathe { 0%,100% { opacity:.55; } 50% { opacity:1; } }
   @keyframes marq { to { transform:translateX(-50%); } }
 
   @media (max-width:900px) {
@@ -203,6 +231,7 @@
     <p class="lead" id="lead"></p>
     <div class="cta">
       <button class="btn pri" id="heroUp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg><span id="upTxt"></span></button>
+      <button class="btn sec" id="heroCam"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg><span id="heroCamTxt"></span></button>
       <a class="btn sec" href="#try" id="tryTxt"></a>
     </div>
     <div class="ctrl">
@@ -233,8 +262,16 @@
       <div class="drop" id="drop">
         <div class="ring"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg></div>
         <strong id="dropTitle"></strong><span id="dropSub"></span>
+        <button class="camBtn" id="camBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg><span id="camTxt"></span></button>
       </div>
       <div class="scan"></div>
+      <div class="live" id="live">
+        <video id="vid" playsinline muted></video>
+        <div class="reticle"></div>
+        <div class="rec">LIVE <small id="lMs"></small></div>
+        <div class="lbl"><b id="lName"></b><div class="lrow"><div class="lbar"><i id="lBar"></i></div><span id="lPct"></span></div></div>
+        <div class="lctrl"><button id="snap" type="button" disabled></button><button id="stopCam" type="button" aria-label="Stop">✕</button></div>
+      </div>
     </div>
     <div class="card result" id="result"></div>
   </div>
@@ -267,7 +304,7 @@
 <script>
 const L = { uz:"O'zbek", ru:"Русский", en:"English", ko:"한국어" };
 const T = {
-  uz:{nTry:"Sinab ko'rish", nHow:"Qanday ishlaydi", badge:"10 ta obida · 4 til · manbali javoblar", title:"Obidani suratga oling. <span>Tarixini so'rang.</span>",
+  uz:{cam:"Jonli kamera", camSearch:"Obida qidirilmoqda… kamerani obidaga qarating", snap:"📸 Shu obida", camErr:"Kamera ochilmadi: ruxsat berilmadi yoki kamera yo'q", camHttps:"Kamera faqat https yoki localhost'da ishlaydi", nTry:"Sinab ko'rish", nHow:"Qanday ishlaydi", badge:"10 ta obida · 4 til · manbali javoblar", title:"Obidani suratga oling. <span>Tarixini so'rang.</span>",
       lead:"Model Samarqand, Buxoro va Xivadagi 10 ta obidani rasmdan taniydi. AI gid savollaringizga faqat manbalarga tayanib javob beradi.", up:"Rasm yuklash", try:"Namunani tanlash",
       exTitle:"Model natijasi", exOk:"Ishonchli", exQ:"«Qachon qurilgan?» deb so'rang",
       band:["MobileNetV2 · 97,1% aniqlik","46 ta manba bo'limi ustida RAG","O'zbek, rus, ingliz, koreys tillarida","Har bir javobda manba [n]","Bilmasa — bilmayman deydi"],
@@ -280,7 +317,7 @@ const T = {
       hKick:"Qanday ishlaydi", hTitle:"Fotodan manbali javobgacha", hSub:"Ikki bosqich: kompyuter ko'rish modeli obidani taniydi, RAG esa javobni faktlarga bog'laydi.",
       flow:[["Tanish","MobileNetV2, 11 sinf: 10 obida + «boshqa»","registan · 99,8%"],["Qidirish","Savol e5 bilan vektorga aylanadi, Qdrant shu obida bo'yicha 4 ta bo'limni topadi","query: Qachon qurilgan?"],["Javob","Gemini faqat topilgan matnlardan, siz tanlagan tilda javob yozadi","[1] [2]"]],
       nums:[["1 219","qo'lda tekshirilgan rasm"],["97,1%","validatsiya aniqligi"],["8 / 8","yangi Commons fotolari"],["4","til"]], credit:"Fotolar: Wikimedia Commons (CC0) · Matnlar: Wikipedia, UNESCO"},
-  ru:{nTry:"Попробовать", nHow:"Как это работает", badge:"10 памятников · 4 языка · ответы с источниками", title:"Сфотографируйте памятник. <span>Спросите о его истории.</span>",
+  ru:{cam:"Живая камера", camSearch:"Ищу памятник… наведите камеру", snap:"📸 Этот памятник", camErr:"Камера не открылась: нет доступа или камеры", camHttps:"Камера работает только по https или на localhost", nTry:"Попробовать", nHow:"Как это работает", badge:"10 памятников · 4 языка · ответы с источниками", title:"Сфотографируйте памятник. <span>Спросите о его истории.</span>",
       lead:"Модель узнаёт 10 памятников Самарканда, Бухары и Хивы по фото. AI-гид отвечает на вопросы, опираясь только на источники.", up:"Загрузить фото", try:"Выбрать пример",
       exTitle:"Результат модели", exOk:"Уверенно", exQ:"Спросите «Когда построен?»",
       band:["MobileNetV2 · точность 97,1%","RAG по 46 разделам источников","На узбекском, русском, английском, корейском","Источник [n] в каждом ответе","Не знает — так и говорит"],
@@ -293,7 +330,7 @@ const T = {
       hKick:"Как это работает", hTitle:"От фото к ответу с источником", hSub:"Два шага: модель компьютерного зрения узнаёт памятник, а RAG привязывает ответ к фактам.",
       flow:[["Узнать","MobileNetV2, 11 классов: 10 памятников + «другое»","registan · 99,8%"],["Найти","Вопрос превращается в вектор e5, Qdrant находит 4 раздела по этому памятнику","query: Когда построен?"],["Ответить","Gemini пишет ответ только по найденным текстам, на выбранном языке","[1] [2]"]],
       nums:[["1 219","фото, проверенных вручную"],["97,1%","точность на валидации"],["8 / 8","новых фото с Commons"],["4","языка"]], credit:"Фото: Wikimedia Commons (CC0) · Тексты: Wikipedia, UNESCO"},
-  en:{nTry:"Try it", nHow:"How it works", badge:"10 landmarks · 4 languages · cited answers", title:"Photograph a landmark. <span>Ask its story.</span>",
+  en:{cam:"Live camera", camSearch:"Looking for a landmark… point the camera at it", snap:"📸 This one", camErr:"Could not open the camera: no permission or no camera", camHttps:"The camera works only over https or on localhost", nTry:"Try it", nHow:"How it works", badge:"10 landmarks · 4 languages · cited answers", title:"Photograph a landmark. <span>Ask its story.</span>",
       lead:"A vision model recognises 10 landmarks in Samarkand, Bukhara and Khiva from a photo. An AI guide answers your questions using only its sources.", up:"Upload a photo", try:"Pick a sample",
       exTitle:"Model result", exOk:"Confident", exQ:"Ask \"When was it built?\"",
       band:["MobileNetV2 · 97.1% accuracy","RAG over 46 source sections","Uzbek, Russian, English, Korean","A source [n] in every answer","Doesn't know? It says so"],
@@ -306,7 +343,7 @@ const T = {
       hKick:"How it works", hTitle:"From a photo to a cited answer", hSub:"Two steps: a computer vision model recognises the landmark, and RAG ties the answer to facts.",
       flow:[["Recognise","MobileNetV2, 11 classes: 10 landmarks + other","registan · 99.8%"],["Retrieve","The question becomes an e5 vector; Qdrant finds 4 sections about that landmark","query: When was it built?"],["Answer","Gemini writes only from the retrieved text, in the language you chose","[1] [2]"]],
       nums:[["1,219","photos checked by hand"],["97.1%","validation accuracy"],["8 / 8","new Commons photos"],["4","languages"]], credit:"Photos: Wikimedia Commons (CC0) · Texts: Wikipedia, UNESCO"},
-  ko:{nTry:"체험하기", nHow:"작동 방식", badge:"명소 10곳 · 4개 언어 · 출처가 있는 답변", title:"명소를 찍으세요. <span>그 이야기를 물어보세요.</span>",
+  ko:{cam:"실시간 카메라", camSearch:"명소를 찾는 중… 카메라를 명소에 맞춰 주세요", snap:"📸 이 명소", camErr:"카메라를 열 수 없습니다: 권한이 없거나 카메라가 없습니다", camHttps:"카메라는 https 또는 localhost에서만 작동합니다", nTry:"체험하기", nHow:"작동 방식", badge:"명소 10곳 · 4개 언어 · 출처가 있는 답변", title:"명소를 찍으세요. <span>그 이야기를 물어보세요.</span>",
       lead:"비전 모델이 사진으로 사마르칸트·부하라·히바의 명소 10곳을 알아봅니다. AI 가이드는 출처만을 근거로 답합니다.", up:"사진 올리기", try:"예시 고르기",
       exTitle:"모델 결과", exOk:"확실함", exQ:"\"언제 지어졌나요?\"라고 물어보세요",
       band:["MobileNetV2 · 정확도 97.1%","출처 46개 섹션 기반 RAG","우즈베크어·러시아어·영어·한국어","모든 답변에 출처 [n]","모르면 모른다고 답합니다"],
@@ -334,6 +371,7 @@ function texts() {
   $("lang").innerHTML = Object.entries(L).map(([k,v]) => `<option value="${k}" ${k===lang?"selected":""}>${v}</option>`).join("");
   ["nTry","nHow","badge","lead","exTitle","exOk","exQ","tKick","tTitle","tSub","dropTitle","dropSub","chg","chatTitle","chatSub","hKick","hTitle","hSub","credit"].forEach(k => $(k).textContent = t[k]);
   $("title").innerHTML = t.title; $("upTxt").textContent = t.up; $("tryTxt").textContent = t.try;
+  $("camTxt").textContent = $("heroCamTxt").textContent = t.cam; $("snap").textContent = t.snap; if (liveRes) showLive();
   $("q").placeholder = t.ask;
   const items = t.band.map(x => `<span>${esc(x)}${STAR}</span>`).join("");
   $("band").innerHTML = items + items;
@@ -393,6 +431,7 @@ function render() {
 }
 async function send(f) {
   if (busy) return; busy = true;
+  if (stream) { stopCam(); liveRes = null; }
   const shot = $("shot");
   shot.querySelector(":scope > img")?.remove();
   const img = new Image(); img.src = URL.createObjectURL(f); shot.prepend(img);
@@ -405,6 +444,61 @@ async function send(f) {
   } catch { last = { error: T[lang].err }; }
   shot.classList.remove("busy"); busy = false; render();
 }
+// live camera: like the face-detection demo, but the model says WHICH landmark is in the frame (it is a classifier, so no box)
+let stream = null, liveTimer = null, liveBusy = false, liveRes = null;
+const vid = $("vid");
+async function startCam() {
+  const t = T[lang];
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { last = { error: t.camHttps }; render(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
+  } catch { last = { error: t.camErr }; render(); return; }
+  vid.srcObject = stream; await vid.play();
+  shot.querySelector(":scope > img")?.remove();
+  $("drop").style.display = "none"; $("chg").style.display = "none"; $("live").style.display = "block";
+  $("gallery").querySelectorAll("button").forEach(x => x.classList.remove("on"));
+  last = null; liveRes = null; render(); $("chat").style.display = "none"; $("msgs").innerHTML = "";
+  showLive(); liveTimer = setInterval(tick, 700);
+}
+async function tick() {
+  if (liveBusy || !vid.videoWidth) return; liveBusy = true;
+  const k = Math.min(1, 448 / Math.min(vid.videoWidth, vid.videoHeight));
+  const c = document.createElement("canvas"); c.width = vid.videoWidth * k; c.height = vid.videoHeight * k;
+  c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", .85));
+  const fd = new FormData(); fd.append("file", blob, "frame.jpg");
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/predict", { method:"POST", body:fd });
+    if (r.ok && stream) { liveRes = await r.json(); liveRes.blob = blob; liveRes.ms = Math.round(performance.now() - t0); showLive(); }
+  } catch {}
+  liveBusy = false;
+}
+function showLive() {
+  const t = T[lang], box = $("live"), a = liveRes?.top[0];
+  box.classList.toggle("ok", !!liveRes?.confident); box.classList.toggle("low", !!liveRes?.is_landmark && !liveRes.confident);
+  const seen = liveRes?.is_landmark;
+  $("lName").textContent = seen ? a[lang] : t.camSearch;
+  $("lPct").textContent = seen ? (a.confidence * 100).toFixed(1) + "%" : "";
+  $("lBar").style.width = seen ? (a.confidence * 100) + "%" : "0";
+  $("lMs").textContent = liveRes ? liveRes.ms + " ms" : "";
+  $("snap").disabled = !seen;
+}
+function stopCam() {
+  clearInterval(liveTimer); liveTimer = null;
+  stream?.getTracks().forEach(x => x.stop()); stream = null; vid.srcObject = null;
+  $("live").style.display = "none";
+}
+$("snap").onclick = () => {
+  if (!liveRes?.is_landmark) return;
+  const res = liveRes; stopCam();
+  const img = new Image(); img.src = URL.createObjectURL(res.blob); shot.prepend(img);
+  $("chg").style.display = "block"; last = res; liveRes = null; render();
+};
+$("stopCam").onclick = () => { stopCam(); liveRes = null; if (!shot.querySelector(":scope > img")) $("drop").style.display = ""; };
+$("camBtn").onclick = e => { e.stopPropagation(); startCam(); };
+$("heroCam").onclick = () => { $("try").scrollIntoView({ behavior:"smooth" }); startCam(); };
+
 function answerHtml(d) {
   const t = T[lang];
   const text = d.answer ? esc(d.answer).replace(/\[(\d+(?:,\s*\d+)*)\]/g, (_, n) => n.split(/,\s*/).map(x => `<span class="cite">${x}</span>`).join("")) : esc(d.mode);
@@ -414,14 +508,15 @@ function answerHtml(d) {
 async function ask(q) {
   q = q.trim(); if (!q || !last?.is_landmark) return;
   $("q").value = "";
-  $("msgs").insertAdjacentHTML("beforeend", `<div class="msg me">${esc(q)}</div><div class="msg bot" id="pending"><span class="typing"><span></span><span></span><span></span></span></div>`);
+  $("msgs").insertAdjacentHTML("beforeend", `<div class="msg me">${esc(q)}</div><div class="msg bot"><span class="typing"><span></span><span></span><span></span></span></div>`);
+  const p = $("msgs").lastElementChild;
   let html;
   try {
     const r = await fetch("/ask", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ question:q, landmark:last.top[0].id, lang }) });
     const d = await r.json();
     html = r.ok ? answerHtml(d) : `<p>${esc(d.detail || T[lang].err)}</p>`;
   } catch { html = `<p>${esc(T[lang].err)}</p>`; }
-  const p = $("pending"); p.removeAttribute("id"); p.innerHTML = html;
+  p.innerHTML = html;
 }
 $("lang").onchange = e => { lang = e.target.value; texts(); render(); };
 $("askForm").onsubmit = e => { e.preventDefault(); ask($("q").value); };
